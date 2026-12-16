@@ -9,6 +9,7 @@ local table_insert = table.insert
 local buf_get_option = vim.api.nvim_buf_get_option --- @type function
 local command = vim.api.nvim_command --- @type function
 local get_current_buf = vim.api.nvim_get_current_buf --- @type function
+local get_mode = vim.api.nvim_get_mode --- @type function
 local get_option = vim.api.nvim_get_option --- @type function
 local has = vim.fn.has --- @type function
 local list_extend = vim.list_extend
@@ -143,7 +144,7 @@ function render.set_scroll(target)
     set_scroll_tick)
 end
 
---- Sets and redraws `'tabline'` if `s` does not match the cached value.
+--- Sets `'tabline'` if `s` does not match the cached value.
 --- @param s? string
 --- @return nil
 function render.set_tabline(s)
@@ -154,7 +155,15 @@ function render.set_tabline(s)
   if last_tabline ~= s then
     last_tabline = s
     set_option('tabline', s)
-    command('redrawtabline')
+
+    -- Setting `'tabline'` redraws it on the next screen update. Forcing it with
+    -- `:redrawtabline` flushes the screen immediately, which shows other
+    -- plugins' half-done window and tab changes when called from an autocmd.
+    -- It's still needed where the screen isn't updated: buffer-pick mode, which
+    -- blocks on `getchar()`, and command-line mode.
+    if state.is_picking_buffer or get_mode().mode:sub(1, 1) == 'c' then
+      command('redrawtabline')
+    end
   end
 end
 
