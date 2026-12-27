@@ -165,7 +165,13 @@ end)
 function events.enable()
   local augroup_misc, augroup_render = events.augroups()
 
-  create_autocmd('VimEnter', { callback = state.load_recently_closed, group = augroup_misc })
+  create_autocmd('VimEnter', {
+    callback = function()
+      state.load_recently_closed()
+      render.update()
+    end,
+    group = augroup_misc,
+  })
   create_autocmd('VimLeave', { callback = state.save_recently_closed, group = augroup_misc })
 
   create_autocmd({'BufNewFile', 'BufReadPost'}, {
@@ -443,7 +449,11 @@ function events.enable()
     ]]
   end)
 
-  render.update()
+  -- Rendering before VimEnter can initialize command-line buffers before the
+  -- rest of the user config sets their defaults.
+  if vim.v.vim_did_enter == 1 then
+    render.update()
+  end
   enabled = true
 end
 
